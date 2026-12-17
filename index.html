@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>Private page</title>
+<style>html,body{height:100%;margin:0;background:#0b0d22;color:#f4ecdc;font:17px/1.5 system-ui,sans-serif}main{height:100%;display:grid;place-content:center;gap:14px;text-align:center;padding:24px}input{font:inherit;padding:12px 14px;border-radius:10px;border:1px solid #6b6a86;background:#14163a;color:inherit;width:min(360px,80vw)}button{font:inherit;font-weight:600;padding:12px 22px;border:0;border-radius:10px;background:#f0bd66;color:#1a1530;cursor:pointer}[hidden]{display:none}</style></head>
+<body><main><div id="m">Opening</div><form id="f" hidden><input id="k" aria-label="Key" placeholder="Key" autocomplete="off"> <button>Open</button></form></main>
+<script>(() => {
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''), enc = new TextEncoder(), $ = i => document.getElementById(i), sha = s => crypto.subtle.digest('SHA-256', enc.encode(s));
+const open_ = async key => {
+  const K = await crypto.subtle.importKey('raw', await sha('k:' + key), 'AES-GCM', false, ['decrypt']);
+  const get = async (n, tries = 3) => { try { const r = await fetch('d/' + hex(await sha(key + '/' + n)).slice(0, 20)); if (r.status === 404) throw 404; if (!r.ok) throw 1; const b = await r.arrayBuffer(); return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, K, b.slice(12))); } catch (e) { if (e === 404 || !tries) throw e; await new Promise(r => setTimeout(r, 900)); return get(n, tries - 1); } };
+  const page = new TextDecoder().decode(await get('page'));
+  window.__GET__ = async n => { const b = await get(n), l = new DataView(b.buffer).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + l))), o = { meta: h.meta }; let at = 4 + l; for (const [k, s] of h.parts) { o[k] = b.slice(at, at + s); at += s; } (window.__A__ = window.__A__ || {})[n] = o; };
+  document.open(); document.write(page); document.close();
+};
+const ask = t => { $('m').textContent = t; $('f').hidden = false; $('k').focus(); }, go = k => open_(k).catch(e => ask(e === 404 ? 'That key does not fit.' : 'This page could not be opened. Please check your connection.'));
+$('f').onsubmit = e => { e.preventDefault(); const k = $('k').value.trim().replace(/^.*#/, ''); if (k) { $('f').hidden = true; $('m').textContent = 'Opening'; go(k); } };
+const k = location.hash.slice(1); if (!window.crypto || !crypto.subtle) $('m').textContent = 'Please open this page in a recent browser.'; else if (k) go(k); else ask('This page is private. Please enter the key you were given.');
+})();</script></body></html>
